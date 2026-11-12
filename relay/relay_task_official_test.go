@@ -5,49 +5,43 @@ import (
 
 	"github.com/QuantumNous/new-api/common"
 	"github.com/QuantumNous/new-api/model"
+	"github.com/QuantumNous/new-api/service"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestHappyHorseOfficialFetchResponseUsesPublicTaskID(t *testing.T) {
-	task := &model.Task{
-		TaskID:     "task_public",
-		Status:     model.TaskStatusSuccess,
-		Progress:   "100%",
-		FailReason: "legacy",
-		Data:       []byte(`{"output":{"task_id":"upstream_task","task_status":"RUNNING","video_url":"https://old.example/video.mp4"},"request_id":"req_1"}`),
-		PrivateData: model.TaskPrivateData{
-			ResultURL: "https://example.com/result.mp4",
+func TestOfficialVideoTaskViewUsesPublicTaskID(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		data string
+		want string
+	}{
+		{
+			name: common.TaskOfficialProviderHappyHorse,
+			data: `{"output":{"task_id":"upstream_task","task_status":"SUCCEEDED","video_url":"https://example.com/result.mp4"}}`,
+			want: `{"output":{"task_id":"task_public","task_status":"SUCCEEDED","video_url":"https://example.com/result.mp4"}}`,
 		},
-	}
-
-	data, err := officialVideoFetchResponse(common.TaskOfficialProviderHappyHorse, task)
-	require.NoError(t, err)
-
-	var got map[string]any
-	require.NoError(t, common.Unmarshal(data, &got))
-	output := got["output"].(map[string]any)
-	require.Equal(t, "task_public", output["task_id"])
-	require.Equal(t, "SUCCEEDED", output["task_status"])
-	require.Equal(t, "https://example.com/result.mp4", output["video_url"])
-}
-
-func TestDoubaoOfficialFetchResponseUsesPublicTaskID(t *testing.T) {
-	task := &model.Task{
-		TaskID: "task_public",
-		Status: model.TaskStatusSuccess,
-		Data:   []byte(`{"id":"upstream_task","status":"running","content":{"video_url":"https://old.example/video.mp4"}}`),
-		PrivateData: model.TaskPrivateData{
-			ResultURL: "https://example.com/result.mp4",
+		{
+			name: common.TaskOfficialProviderDoubao,
+			data: `{"id":"upstream_task","status":"succeeded","content":{"video_url":"https://example.com/result.mp4"}}`,
+			want: `{"id":"task_public","status":"succeeded","content":{"video_url":"https://example.com/result.mp4"}}`,
 		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			task := &model.Task{
+				TaskID:      "task_public",
+				Status:      model.TaskStatusSuccess,
+				Data:        []byte(tc.data),
+				PrivateData: model.TaskPrivateData{UpstreamTaskID: "upstream_task"},
+			}
+			view, err := service.BuildTaskPluginView(task)
+			require.NoError(t, err)
+			assert.Equal(t, "task_public", view.TaskID)
+			assert.Equal(t, string(model.TaskStatusSuccess), view.Status)
+			data, err := common.Marshal(view.Data)
+			require.NoError(t, err)
+			assert.JSONEq(t, tc.want, string(data))
+			assert.JSONEq(t, tc.data, string(task.Data), "presentation must preserve the stored upstream snapshot")
+		})
 	}
-
-	data, err := officialVideoFetchResponse(common.TaskOfficialProviderDoubao, task)
-	require.NoError(t, err)
-
-	var got map[string]any
-	require.NoError(t, common.Unmarshal(data, &got))
-	require.Equal(t, "task_public", got["id"])
-	require.Equal(t, "succeeded", got["status"])
-	content := got["content"].(map[string]any)
-	require.Equal(t, "https://example.com/result.mp4", content["video_url"])
 }
