@@ -3,15 +3,22 @@ package service
 import (
 	"fmt"
 	"net/http/httptest"
-	"strings"
+	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/QuantumNous/new-api/relaykit/dto"
 	"github.com/QuantumNous/new-api/relaykit/types"
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
 )
+
+var channelAffinityTestSeq atomic.Int64
+
+func affinityTestKeys(t *testing.T) (string, string) {
+	t.Helper()
+	key := fmt.Sprintf("%s:%d", t.Name(), channelAffinityTestSeq.Add(1))
+	return key, key
+}
 
 func buildChannelAffinityStatsContextForTest(ruleName, usingGroup, keyFP string) *gin.Context {
 	rec := httptest.NewRecorder()
@@ -26,23 +33,9 @@ func buildChannelAffinityStatsContextForTest(ruleName, usingGroup, keyFP string)
 	return ctx
 }
 
-func channelAffinityStatsTestKey(t *testing.T) (string, string, string) {
-	t.Helper()
-	suffix := strings.NewReplacer("/", "_", " ", "_").Replace(t.Name())
-	ruleName := fmt.Sprintf("rule_%s_%d", suffix, time.Now().UnixNano())
-	usingGroup := fmt.Sprintf("group_%s", suffix)
-	keyFP := fmt.Sprintf("fp_%s", suffix)
-	t.Cleanup(func() {
-		cache := getChannelAffinityUsageCacheStatsCache()
-		_, _ = cache.DeleteMany([]string{
-			channelAffinityUsageCacheEntryKey(ruleName, usingGroup, keyFP),
-		})
-	})
-	return ruleName, usingGroup, keyFP
-}
-
 func TestObserveChannelAffinityUsageCacheByRelayFormat_ClaudeMode(t *testing.T) {
-	ruleName, usingGroup, keyFP := channelAffinityStatsTestKey(t)
+	ruleName, keyFP := affinityTestKeys(t)
+	usingGroup := "default"
 	ctx := buildChannelAffinityStatsContextForTest(ruleName, usingGroup, keyFP)
 
 	usage := &dto.Usage{
@@ -67,7 +60,8 @@ func TestObserveChannelAffinityUsageCacheByRelayFormat_ClaudeMode(t *testing.T) 
 }
 
 func TestObserveChannelAffinityUsageCacheByRelayFormat_MixedMode(t *testing.T) {
-	ruleName, usingGroup, keyFP := channelAffinityStatsTestKey(t)
+	ruleName, keyFP := affinityTestKeys(t)
+	usingGroup := "default"
 	ctx := buildChannelAffinityStatsContextForTest(ruleName, usingGroup, keyFP)
 
 	openAIUsage := &dto.Usage{
@@ -95,7 +89,8 @@ func TestObserveChannelAffinityUsageCacheByRelayFormat_MixedMode(t *testing.T) {
 }
 
 func TestObserveChannelAffinityUsageCacheByRelayFormat_UnsupportedModeKeepsEmpty(t *testing.T) {
-	ruleName, usingGroup, keyFP := channelAffinityStatsTestKey(t)
+	ruleName, keyFP := affinityTestKeys(t)
+	usingGroup := "default"
 	ctx := buildChannelAffinityStatsContextForTest(ruleName, usingGroup, keyFP)
 
 	usage := &dto.Usage{
