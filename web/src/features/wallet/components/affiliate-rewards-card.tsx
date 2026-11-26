@@ -172,7 +172,7 @@ export function AffiliateRewardsCard({
           <div className='bg-background/60 grid grid-cols-[1.1fr_1fr_1fr_0.8fr] gap-2 px-3 py-2 text-xs font-medium'>
             <span>{t('Rebate')}</span>
             <span>{t('Remaining usage')}</span>
-            <span>{t('Order')}</span>
+            <span>{t('Top-up order')}</span>
             <span>{t('Status')}</span>
           </div>
           {rebates.length > 0 ? (
