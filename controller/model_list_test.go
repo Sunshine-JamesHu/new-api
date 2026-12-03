@@ -375,6 +375,7 @@ func TestModelSquareOrderFollowsSavedSetting(t *testing.T) {
 			}, totals)
 		})
 	}
+}
 
 func decodeUserModelsResponse(t *testing.T, recorder *httptest.ResponseRecorder) []string {
 	t.Helper()
