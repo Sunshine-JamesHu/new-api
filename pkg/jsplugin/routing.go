@@ -2,7 +2,6 @@ package jsplugin
 
 import (
 	"fmt"
-	"maps"
 	"net/http"
 	"slices"
 	"sort"
@@ -126,65 +125,6 @@ type RoutingGeneration struct {
 	// switched off included.
 	factoryKeys map[string]struct{}
 	skipped     []SkippedRoute
-}
-
-var (
-	routeMethodPattern = regexp.MustCompile(`^(GET|POST|PUT|PATCH|DELETE)$`)
-	pathNamePattern    = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
-	staticSegment      = regexp.MustCompile(`^[A-Za-z0-9._~-]+$`)
-	memberNamePattern  = regexp.MustCompile(`^[A-Za-z_$][A-Za-z0-9_$]*$`)
-)
-
-// reservedRouteNamespaces are host paths a plugin route may never enter:
-// console pages, assets and the generic task routes. The other host
-// namespaces, such as /api, follow the outer router's static routes and are
-// decided at admission.
-var reservedRouteNamespaces = []string{
-	"/assets",
-	"/setup",
-	"/v1/tasks",
-	"/console",
-	"/login",
-	"/forbidden",
-	"/sign-in",
-	"/sign-up",
-	"/forgot-password",
-	"/oauth",
-	"/otp",
-	"/register",
-	"/reset",
-	"/privacy-policy",
-	"/user-agreement",
-	"/about",
-	"/pricing",
-	"/rankings",
-	"/user",
-	"/401",
-	"/403",
-	"/404",
-	"/500",
-	"/503",
-	"/chat2link",
-	"/system-settings",
-	"/channels",
-	"/chat",
-	"/dashboard",
-	"/errors",
-	"/invoice-management",
-	"/invoices",
-	"/keys",
-	"/models",
-	"/playground",
-	"/profile",
-	"/redemption-codes",
-	"/request-processing",
-	"/security",
-	"/subscriptions",
-	"/system-info",
-	"/task-plugins",
-	"/usage-logs",
-	"/users",
-	"/wallet",
 }
 
 func (g *RoutingGeneration) Get(key string) (*LoadedPlugin, bool) {
