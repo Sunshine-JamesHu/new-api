@@ -2,6 +2,7 @@ package jsplugin
 
 import (
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"sort"
